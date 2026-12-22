@@ -8,6 +8,7 @@ TCP server layer for the watcher: Directant accepts incoming connections and
 spawns a Reactant per connection to parse CESR query messages and send signed replies.
 """
 
+from hio import hioing
 from hio.base import doing
 from hio.help import decking
 from keri import help
@@ -217,7 +218,17 @@ class Reactant(doing.DoDoer):
     def sendMessage(self, msg):
         """Send bytes to the remote TCP client.
 
+        A reply to a peer that has already reset its connection is logged and
+        dropped, so that one lost client cannot stop the watcher.
+
         Parameters:
             msg (bytes | bytearray): CESR message to transmit
         """
-        self.remoter.tx(msg)
+        try:
+            self.remoter.tx(msg)
+        except hioing.TransmitClosedError as ex:
+            logger.error(
+                "reactant dropping reply of %d bytes to closed connection: %s",
+                len(msg),
+                ex,
+            )

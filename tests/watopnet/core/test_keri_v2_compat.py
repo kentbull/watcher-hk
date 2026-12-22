@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import falcon
 import pytest
 from falcon import testing
+from hio import hioing
 from hio.help import decking
 from keri import kering
 from keri.app import habbing
@@ -871,6 +872,25 @@ def test_tcp_reactant_drops_stale_reply_cue_without_crashing():
     assert next(do) is None
 
     assert sent == []
+    assert not reactant.cues
+
+
+def test_tcp_reactant_survives_reply_to_closed_connection():
+    def closed(msg):
+        raise hioing.TransmitClosedError("transmit closed")
+
+    reactant = Reactant(
+        wty=SimpleNamespace(lookup=lambda aid: None),
+        remoter=SimpleNamespace(
+            rxbs=bytearray(), wind=lambda tymth: None, tx=closed
+        ),
+    )
+    reactant.cues.push(dict(kin="replay", msgs=[b"message"]))
+
+    do = reactant.cueDo(lambda: 0.0, tock=0.0)
+    assert next(do) == 0.0
+    assert next(do) is None
+
     assert not reactant.cues
 
 
