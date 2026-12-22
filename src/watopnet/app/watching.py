@@ -168,7 +168,10 @@ def setup(
         )
     )
     app.add_middleware(httping.Throttle(db=db))
-    server = http.Server(host=host, port=httpport, app=app)
+    # Match the boot server; hio closes idle HTTP connections after 5 s otherwise.
+    server = http.Server(
+        host=host, port=httpport, app=app, tymeout=indirecting.HttpTimeout
+    )
     serverDoer = http.ServerDoer(server=server)
 
     oobiEnd = oobing.OOBIEnd(wty=wty)

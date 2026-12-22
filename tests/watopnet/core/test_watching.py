@@ -13,6 +13,7 @@ from unittest.mock import MagicMock
 import falcon
 import pytest
 from falcon import testing
+from hio.core import http
 from keri import kering
 from keri.app import habbing
 from keri.app.httping import CESR_DESTINATION_HEADER
@@ -30,6 +31,19 @@ def test_watcher_fd_exhaustion_detection_handles_oserror_and_lmdb_text():
     """Recognize both OS-level and wrapped LMDB-style FD exhaustion errors."""
     assert watching._isFdExhaustion(OSError(errno.EMFILE, "Too many open files"))
     assert watching._isFdExhaustion(RuntimeError("lmdb failure: Too many open files"))
+
+
+def test_setup_gives_both_http_servers_the_same_idle_timeout(monkeypatch):
+    """The public server must not fall back to hio's shorter default."""
+    monkeypatch.setattr(watching.basing, "Baser", MagicMock())
+    monkeypatch.setattr(watching.configing, "Configer", MagicMock())
+    monkeypatch.setattr(watching, "BaserDoer", MagicMock())
+    monkeypatch.setattr(watching, "Watchery", MagicMock())
+
+    doers = watching.setup(bootPort=0, httpport=0)
+
+    servers = [doer.server for doer in doers if isinstance(doer, http.ServerDoer)]
+    assert [server.servant.tymeout for server in servers] == [30.0, 30.0]
 
 
 def test_create_watcher_fd_exhaustion_returns_service_unavailable():
